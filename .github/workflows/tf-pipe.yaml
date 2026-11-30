@@ -1,0 +1,59 @@
+name: 'Terraform Deploy'
+
+on:
+  push:
+    branches:
+      - main
+
+
+env:
+  TF_VERSION: '1.9.0'
+  AWS_REGION: 'us-east-1'
+
+
+jobs:
+  terraform:
+    name: terraform
+    runs-on: ubuntu-latest
+
+
+    permissions:
+      contents: read
+      pull-request: write
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform-version: ${{env.TF_VERSION}}
+      
+      - name: AWS Credentials Conf
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+      - name: Terraform Format Check
+        id: fmt
+        run: terraform fmt -check
+        continue-on-error: true
+
+      - name: Terraform Init
+        id: init
+        run: terraform init
+
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate
+
+      - name: Terraform Apply
+        id: apply
+        run: terraform apply -auto-approve -input=false
+
+
+

@@ -72,34 +72,36 @@ jobs:
       - name: Initialize Terraform
         run: terraform init -input=false -lockfile=readonly
 
+      - name: Inspect conneted Terraform state
+        run: |
+          terraform workspace show
+          terraform state list
+
       - name: Validate Terraform config
         run: terraform validate -no-color
 
-      - name: Create Terraform plan
-        env:
-          OPERATION: ${{ inputs.operation }}
+      - name: Create deployment plan
+        if: ${{ inputs.operation != 'destroy' }}
         run: |
-          PLAN_ARGS=()
-
-          if [ "$OPERATION" = "destroy"]; then
-            PLAN_ARGS+=("-destroy")
-          fi
-
           terraform plan \
-          "${PLAN_ARGS[@]}" \
           -input=false \
-          -no-color \
-          -lock-timeout=5m \
           -var-file=terraform.tfvars \
           -out=tfplan
 
-      - name: Apply Terraform plan
+      - name: Create destroy plan
+        if: ${{ inputs.operation == 'destroy' }}
+        run: |
+          terraform plan \
+          -destroy \
+          -input=false \
+          -var-file=terraform.tfvars \
+          -out=tfplan
+
+      - name: Apply saved plan
         if: ${{ inputs.operation == 'apply' || inputs.operation == 'destroy' }}
         run: |
           terraform apply \
           -input=false \
-          -no-color \
-          -lock-timeout=5m \
           tfplan
 
       - name: Show load balancer dns address

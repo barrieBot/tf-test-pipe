@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: terraform-infc-w3 # terraform HCP workspace
+  group: infc-w3-ws # terraform HCP workspace
   cancel-in-progress: false
 
 env:
